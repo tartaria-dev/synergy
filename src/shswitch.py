@@ -36,6 +36,9 @@ def cmd_switch_shell() -> None:
         )
     except (subprocess.SubprocessError, OSError) as err:
         print(f"[!!!] Failed to stop desktop shell: {err}")
+        subprocess.run(
+            [*CMD_SPAWN, "systemctl", "--user", "start", "desktop-shell"], check=False
+        )
         sys.exit(1)
 
     print("\n[2/4] Switching desktop shell.")
@@ -43,13 +46,21 @@ def cmd_switch_shell() -> None:
 
     try:
         subprocess.run(
-            [*CMD_SPAWN, "sudo", "synergy", "--shell-switcher-internal"], check=True
+            [*CMD_SPAWN, "sudo", "synergy", "--shell-switcher-internal", TARGET_SHELL],
+            check=True,
         )
         subprocess.run([*CMD_SPAWN, "systemctl", "--user", "daemon-reload"], check=True)
     except (subprocess.SubprocessError, OSError) as err:
         print(f"[!!!] Failed to switch desktop shell: {err}")
         subprocess.run(
-            [*CMD_SPAWN, "sudo", "synergy", "--shell-switcher-internal", "-k"],
+            [
+                *CMD_SPAWN,
+                "sudo",
+                "synergy",
+                "--shell-switcher-internal",
+                CURRENT_SHELL,
+                "-k",
+            ],
             check=True,
         )
         sys.exit(1)
@@ -88,7 +99,14 @@ def cmd_switch_shell() -> None:
     except (subprocess.SubprocessError, OSError) as err:
         print(f"[!!!] Failed to start desktop shell: {err}")
         subprocess.run(
-            [*CMD_SPAWN, "sudo", "synergy", "--shell-switcher-internal", "-k"],
+            [
+                *CMD_SPAWN,
+                "sudo",
+                "synergy",
+                "--shell-switcher-internal",
+                CURRENT_SHELL,
+                "-k",
+            ],
             check=True,
         )
         sys.exit(1)
@@ -110,7 +128,14 @@ def cmd_switch_shell() -> None:
     ):
         print("[!!!] Desktop shell failed to start.")
         subprocess.run(
-            [*CMD_SPAWN, "sudo", "synergy", "--shell-switcher-internal", "-k"],
+            [
+                *CMD_SPAWN,
+                "sudo",
+                "synergy",
+                "--shell-switcher-internal",
+                CURRENT_SHELL,
+                "-k",
+            ],
             check=True,
         )
         sys.exit(1)
@@ -126,8 +151,14 @@ def cmd_switch_shell() -> None:
 
 def cmd_switcher(args: list[str]) -> None:
     errexit = True
+    target = args[0]
 
-    if os.geteuid() != 0 or IN_CSHELL_ENV:
+    if (
+        os.geteuid() != 0
+        or IN_CSHELL_ENV
+        or not target
+        or target not in ("noctalia", "duxshell")
+    ):
         sys.exit(1)
 
     if "-k" in args:
@@ -136,14 +167,14 @@ def cmd_switcher(args: list[str]) -> None:
     try:
         for sysext in ("noctalia", "duxshell"):
             subprocess.run(
-                ["rm", "-f", Path(f"/etc/extenions/{sysext}.raw")], check=True
+                ["rm", "-f", Path(f"/etc/extensions/{sysext}.raw")], check=True
             )
         subprocess.run(
             [
                 "ln",
                 "-sT",
-                Path(f"/usr/lib/dshellext/sysexts/{TARGET_SHELL}.raw"),
-                Path(f"/etc/extensions/{TARGET_SHELL}.raw"),
+                Path(f"/usr/lib/dshellext/sysexts/{target}.raw"),
+                Path(f"/etc/extensions/{target}.raw"),
             ],
             check=True,
         )
@@ -176,7 +207,7 @@ def cmd_switcher(args: list[str]) -> None:
             sys.exit(1)
 
     try:
-        Path("/etc/dshellext_state").write_text(f"{TARGET_SHELL}")
+        Path("/etc/dshellext_state").write_text(f"{target}")
     except OSError as err:
         print(f"[!!!] Failed to update sysext state: {err}")
         if errexit:
