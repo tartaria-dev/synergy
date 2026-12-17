@@ -184,9 +184,20 @@ def cmd_switcher(args: list[str]) -> None:
 
 def rollback() -> NoReturn:
     subprocess.run(
-        [*CMD_SPAWN, "sudo", "synergy", "--shell-switcher-internal", CURRENT_SHELL, "-k"],
+        [
+            *CMD_SPAWN,
+            "sudo",
+            "synergy",
+            "--shell-switcher-internal",
+            CURRENT_SHELL,
+            "-k",
+        ],
         check=False,
     )
-    for action in (["daemon-reload"], ["reset-failed", "desktop-shell"], ["start", "desktop-shell"]):
+    for action in (
+        ["daemon-reload"],
+        ["reset-failed", "desktop-shell"],
+        ["start", "desktop-shell"],
+    ):
         subprocess.run([*CMD_SPAWN, "systemctl", "--user", *action], check=False)
     sys.exit(1)

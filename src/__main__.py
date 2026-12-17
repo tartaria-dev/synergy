@@ -66,7 +66,9 @@ def main(argv: list[str] | None = None) -> None:
         case "disable-ctr":
             cmd_disable_ctr()
         case "--shell-switcher-internal":
-            cmd_switcher(args) # self privilege escalation so it doesnt have to go into a seperate utility
+            cmd_switcher(
+                args
+            )  # self privilege escalation so it doesnt have to go into a seperate utility
         case _ as seventeenthirtyeight:
             print(f"[!!!] '{seventeenthirtyeight}' is not an option.")
             help_msg()
