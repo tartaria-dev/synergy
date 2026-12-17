@@ -8,6 +8,7 @@ import sys
 import textwrap
 import time
 from pathlib import Path
+from typing import NoReturn
 
 from .constants import CMD_SPAWN, CURRENT_SHELL, IN_CSHELL_ENV, TARGET_SHELL
 
@@ -52,18 +53,7 @@ def cmd_switch_shell() -> None:
         subprocess.run([*CMD_SPAWN, "systemctl", "--user", "daemon-reload"], check=True)
     except (subprocess.SubprocessError, OSError) as err:
         print(f"[!!!] Failed to switch desktop shell: {err}")
-        subprocess.run(
-            [
-                *CMD_SPAWN,
-                "sudo",
-                "synergy",
-                "--shell-switcher-internal",
-                CURRENT_SHELL,
-                "-k",
-            ],
-            check=True,
-        )
-        sys.exit(1)
+        rollback()
 
     print("\n[3/4] Applying default dotfiles.")
 
@@ -98,18 +88,7 @@ def cmd_switch_shell() -> None:
         time.sleep(3)
     except (subprocess.SubprocessError, OSError) as err:
         print(f"[!!!] Failed to start desktop shell: {err}")
-        subprocess.run(
-            [
-                *CMD_SPAWN,
-                "sudo",
-                "synergy",
-                "--shell-switcher-internal",
-                CURRENT_SHELL,
-                "-k",
-            ],
-            check=True,
-        )
-        sys.exit(1)
+        rollback()
 
     if (
         subprocess.run(
@@ -127,18 +106,7 @@ def cmd_switch_shell() -> None:
         != 0
     ):
         print("[!!!] Desktop shell failed to start.")
-        subprocess.run(
-            [
-                *CMD_SPAWN,
-                "sudo",
-                "synergy",
-                "--shell-switcher-internal",
-                CURRENT_SHELL,
-                "-k",
-            ],
-            check=True,
-        )
-        sys.exit(1)
+        rollback()
 
     print("\n[-i-] Desktop switch completed successfully.")
     print("[-i-] Press Enter to exit.")
@@ -212,3 +180,13 @@ def cmd_switcher(args: list[str]) -> None:
         print(f"[!!!] Failed to update sysext state: {err}")
         if errexit:
             sys.exit(1)
+
+
+def rollback() -> NoReturn:
+    subprocess.run(
+        [*CMD_SPAWN, "sudo", "synergy", "--shell-switcher-internal", CURRENT_SHELL, "-k"],
+        check=False,
+    )
+    for action in (["daemon-reload"], ["reset-failed", "desktop-shell"], ["start", "desktop-shell"]):
+        subprocess.run([*CMD_SPAWN, "systemctl", "--user", *action], check=False)
+    sys.exit(1)

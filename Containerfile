@@ -4,4 +4,4 @@ FROM scratch AS final
 COPY src /system_files/usr/lib/synergy/synergy
 
 # copy over launcher
-COPY scripts/synergy /system_files/usr/bin
+COPY scripts/synergy /system_files/usr/bin/
